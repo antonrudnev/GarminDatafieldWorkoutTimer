@@ -6,27 +6,49 @@ import Toybox.WatchUi;
 
 class WorkoutTimerProDataFieldView extends WatchUi.DataField {
 
-    hidden var mActivityState = DEFAULT;
-    hidden var mActivityTimer = 0;
-    hidden var mActivityDistance = 0.0;
-    hidden var mWorkoutStepTimer = 0;
-    hidden var mWorkoutPrevStepCompleteTime = 0;
-    hidden var mDistanceToComplete = 0.0;
-    hidden var mDistanceToDestination = 0.0;
-    hidden var mTimeToDestination = 0;
-    hidden var mCourseComplete = false;
+    hidden var mSettings as WorkoutTimerProDataFieldSettings;
+    hidden var mActivityState as Number = DEFAULT;
+    hidden var mActivityTimer as Number = 0;
+    hidden var mActivityDistance as Float = 0.0;
+    hidden var mWorkoutStepTimer as Number = 0;
+    hidden var mWorkoutPrevStepCompleteTime as Number = 0;
+    hidden var mDistanceToComplete as Float = 0.0;
+    hidden var mDistanceToDestination as Float = 0.0;
+    hidden var mTimeToDestination as Number = 0;
+    hidden var mCourseComplete as Boolean = false;
 
-    function initialize() {
+    function initialize(settings as WorkoutTimerProDataFieldSettings) {
         DataField.initialize();
+        mSettings = settings;
     }
 
     // Set your layout here. Anytime the size of obscurity of
     // the draw context is changed this will be called.
     function onLayout(dc as Dc) as Void {
         View.setLayout(Rez.Layouts.MainLayout(dc));
-        var timerGauge = View.findDrawableById("TimerGauge") as TimerGauge;
-        var alignments = computeAlignments(dc);
-        timerGauge.setAlignments(alignments[0], alignments[1], alignments[2], alignments[3], alignments[4], alignments[5], alignments[6], alignments[7]);
+        var drawable = View.findDrawableById("TimerGauge");
+        if (drawable instanceof TimerGauge) {
+            var alignments = computeAlignments(dc);
+            drawable.setSettings(mSettings);
+            drawable.setAlignments(
+                alignments[0],
+                alignments[1],
+                alignments[2],
+                alignments[3],
+                alignments[4],
+                alignments[5],
+                alignments[6],
+                alignments[7]
+            );
+        }
+    }
+
+    function applySettings(settings as WorkoutTimerProDataFieldSettings) as Void {
+        mSettings = settings;
+        var drawable = View.findDrawableById("TimerGauge");
+        if (drawable instanceof TimerGauge) {
+            drawable.setSettings(settings);
+        }
     }
 
     // The given info object contains all the current workout information.
@@ -34,28 +56,41 @@ class WorkoutTimerProDataFieldView extends WatchUi.DataField {
     // Note that compute() and onUpdate() are asynchronous, and there is no
     // guarantee that compute() will be called before onUpdate().
     function compute(info as Activity.Info) as Void {
+        mDistanceToComplete = 0.0;
+        mDistanceToDestination = 0.0;
+        mTimeToDestination = 0;
+        mWorkoutStepTimer = 0;
         mActivityState = DEFAULT;
-        if (info.timerTime != null && info.elapsedDistance != null) {
-            mActivityTimer = (info.timerTime / 1000).toNumber();
-            mActivityDistance = info.elapsedDistance;
-            if (mActivityDistance >= Properties.getValue("MinDistanceToActivate")) {
+        var timerTime = info.timerTime;
+        var elapsedDistance = info.elapsedDistance;
+        if (timerTime != null && elapsedDistance != null) {
+            mActivityTimer = (timerTime / 1000).toNumber();
+            mActivityDistance = elapsedDistance;
+            if (mActivityDistance >= mSettings.minDistanceToActivate) {
                 mActivityState = DISTANCE;
-                mDistanceToDestination = 0;
+                mDistanceToDestination = 0.0;
                 mTimeToDestination = 0;
-                if (info has :distanceToDestination && info has :offCourseDistance
-                            && info.distanceToDestination != null && info.offCourseDistance != null && info.averageSpeed != null
-                            && info.averageSpeed > 0 && info.distanceToDestination > 0
-                            && info.offCourseDistance < Properties.getValue("AllowedOffCourseDistance")
+                if (info has :distanceToDestination && info has :offCourseDistance) {
+                    var destinationDistance = info.distanceToDestination;
+                    var offCourseDistance = info.offCourseDistance;
+                    var navigationAverageSpeed = info.averageSpeed;
+                    if (destinationDistance != null
+                            && offCourseDistance != null
+                            && navigationAverageSpeed != null
+                            && navigationAverageSpeed > 0
+                            && destinationDistance > 0
+                            && offCourseDistance < mSettings.allowedOffCourseDistance
                             && !mCourseComplete) {
                         mActivityState = mActivityState | NAVIGATION;
-                        mDistanceToDestination = info.distanceToDestination;
-                        mTimeToDestination = (mDistanceToDestination / info.averageSpeed).toNumber();
-                        if (info.distanceToDestination < 50){
+                        mDistanceToDestination = destinationDistance;
+                        mTimeToDestination = (mDistanceToDestination / navigationAverageSpeed).toNumber();
+                        if (destinationDistance < 50) {
                             mCourseComplete = true;
                         }
+                    }
                 }
-            } 
-            var workoutStepInfo = Activity.getCurrentWorkoutStep();
+            }
+            var workoutStepInfo = getCurrentWorkoutStepInfo();
             if (workoutStepInfo != null) {
                 mActivityState = mActivityState | WORKOUT;
                 var workoutStep = workoutStepInfo.step;
@@ -66,14 +101,18 @@ class WorkoutTimerProDataFieldView extends WatchUi.DataField {
                 if (workoutStep.durationType == Activity.WORKOUT_STEP_DURATION_TIME) {
                     if (workoutStep.durationValue != null) {
                         mWorkoutStepTimer = (workoutStep.durationValue - mWorkoutStepTimer).toNumber();
-                        if (info.averageSpeed != null) {
-                            mDistanceToComplete = mWorkoutStepTimer * info.averageSpeed;
-                            System.println(mDistanceToComplete.toString() + "m, " + info.averageSpeed.toString() + "mps");
+                        if (mWorkoutStepTimer < 0) {
+                            mWorkoutStepTimer = 0;
                         }
-                        if (mWorkoutStepTimer < Properties.getValue("WorkoutAlertTheshold")) {
+                        var workoutAverageSpeed = info.averageSpeed;
+                        if (workoutAverageSpeed != null) {
+                            mDistanceToComplete = mWorkoutStepTimer * workoutAverageSpeed;
+                            System.println(mDistanceToComplete.toString() + "m, " + workoutAverageSpeed.toString() + "mps");
+                        }
+                        if (mWorkoutStepTimer < mSettings.workoutAlertThreshold) {
                             mActivityState = mActivityState | WORKOUT_ALERT;
                         }
-                        if (mWorkoutStepTimer < Properties.getValue("WorkoutRedAlertTheshold")) {
+                        if (mWorkoutStepTimer < mSettings.workoutRedAlertThreshold) {
                             mActivityState = mActivityState | WORKOUT_ALERT_RED;
                         }
                     }
@@ -84,25 +123,63 @@ class WorkoutTimerProDataFieldView extends WatchUi.DataField {
         }
     }
 
+    function getCurrentWorkoutStepInfo() as Activity.WorkoutStepInfo? {
+        try {
+            return Activity.getCurrentWorkoutStep();
+        } catch (ex instanceof Lang.OperationNotAllowedException) {
+            return null;
+        }
+    }
+
     // Display the value you computed here. This will be called
     // once a second when the data field is visible.
     function onUpdate(dc as Dc) as Void {
-        var timerGauge = View.findDrawableById("TimerGauge") as TimerGauge;
-        timerGauge.setBackground(getBackgroundColor());
-        if (mActivityState & WORKOUT != 0) {
-            timerGauge.setValues(formatTime(mWorkoutStepTimer, mActivityState & WORKOUT_ALERT !=0 || mActivityState & WORKOUT_ALERT_RED !=0), formatTime(mActivityTimer, false), mActivityState & NAVIGATION !=0 ? formatTime(mTimeToDestination, false) : formatDistance(mDistanceToComplete), formatDistance(mActivityDistance), mActivityState);
-        } else if (mActivityState & NAVIGATION !=0) {
-            timerGauge.setValues(formatTime(mActivityTimer, false), formatTime(mTimeToDestination, false), formatDistance(mDistanceToDestination), formatDistance(mActivityDistance), mActivityState);
-        } else {
-            timerGauge.setValues(formatTime(mActivityTimer, false), formatDistance(mActivityDistance), format("$1$:$2$", [System.getClockTime().hour.format("%02d"), System.getClockTime().min.format("%02d")]), null, mActivityState);
+        var drawable = View.findDrawableById("TimerGauge");
+        if (drawable instanceof TimerGauge) {
+            var timerGauge = drawable as TimerGauge;
+            timerGauge.setBackground(getBackgroundColor() as ColorValue);
+            if ((mActivityState & WORKOUT) != 0) {
+                timerGauge.setValues(
+                    formatTime(
+                        mWorkoutStepTimer,
+                        (mActivityState & WORKOUT_ALERT) != 0 || (mActivityState & WORKOUT_ALERT_RED) != 0
+                    ),
+                    formatTime(mActivityTimer, false),
+                    (mActivityState & NAVIGATION) != 0
+                        ? formatTime(mTimeToDestination, false)
+                        : formatDistance(mDistanceToComplete),
+                    formatDistance(mActivityDistance),
+                    mActivityState
+                );
+            } else if ((mActivityState & NAVIGATION) != 0) {
+                timerGauge.setValues(
+                    formatTime(mActivityTimer, false),
+                    formatTime(mTimeToDestination, false),
+                    formatDistance(mDistanceToDestination),
+                    formatDistance(mActivityDistance),
+                    mActivityState
+                );
+            } else {
+                var clockTime = System.getClockTime();
+                timerGauge.setValues(
+                    formatTime(mActivityTimer, false),
+                    formatDistance(mActivityDistance),
+                    format("$1$:$2$", [clockTime.hour.format("%02d"), clockTime.min.format("%02d")]),
+                    null,
+                    mActivityState
+                );
+            }
         }
         View.onUpdate(dc);
     }
 
     function onWorkoutStepComplete() as Void {
         var activityInfo = Activity.getActivityInfo();
-        if (activityInfo != null && activityInfo.timerTime != null) {
-            mWorkoutPrevStepCompleteTime = (activityInfo.timerTime / 1000).toNumber();
+        if (activityInfo != null) {
+            var timerTime = activityInfo.timerTime;
+            if (timerTime != null) {
+                mWorkoutPrevStepCompleteTime = (timerTime / 1000).toNumber();
+            }
         }
     }
 
@@ -139,11 +216,17 @@ class WorkoutTimerProDataFieldView extends WatchUi.DataField {
         var height2 = dc.getFontHeight(fontPrimary);
         var flag = false;
         while (height1 + height2 > screenHeight) {
-            if (flag) {
-                fontSecondary = (fontSecondary > 0 ? fontSecondary - 1 : 0) as FontType;
+            var smallerPrimaryForHeight = getSmallerFont(fontPrimary);
+            var smallerSecondaryForHeight = getSmallerFont(fontSecondary);
+            if (flag && smallerSecondaryForHeight != fontSecondary) {
+                fontSecondary = smallerSecondaryForHeight;
+            } else if (smallerPrimaryForHeight != fontPrimary) {
+                fontPrimary = smallerPrimaryForHeight;
+            } else if (smallerSecondaryForHeight != fontSecondary) {
+                fontSecondary = smallerSecondaryForHeight;
             } else
             {
-                fontPrimary = (fontPrimary > 0 ? fontPrimary - 1 : 0) as FontType;
+                break;
             }
             flag = !flag;
             height1 = dc.getFontHeight(fontSecondary);
@@ -151,10 +234,18 @@ class WorkoutTimerProDataFieldView extends WatchUi.DataField {
         }     
         var screenWidth = dc.getWidth();
         while (screenWidth < dc.getTextWidthInPixels("00:00:00", fontPrimary)) {
-            fontPrimary = (fontPrimary > 0 ? fontPrimary - 1 : 0) as FontType;
+            var smallerPrimaryForWidth = getSmallerFont(fontPrimary);
+            if (smallerPrimaryForWidth == fontPrimary) {
+                break;
+            }
+            fontPrimary = smallerPrimaryForWidth;
         }
         while (screenWidth < dc.getTextWidthInPixels("00:00:00", fontSecondary) * 1.5) {
-            fontSecondary = (fontSecondary > 0 ? fontSecondary - 1 : 0) as FontType;
+            var smallerSecondaryForWidth = getSmallerFont(fontSecondary);
+            if (smallerSecondaryForWidth == fontSecondary) {
+                break;
+            }
+            fontSecondary = smallerSecondaryForWidth;
         }
         height1 = dc.getFontHeight(fontSecondary);
         height2 = dc.getFontHeight(fontPrimary);
@@ -165,8 +256,8 @@ class WorkoutTimerProDataFieldView extends WatchUi.DataField {
         } else if (obscurityFlags & OBSCURE_RIGHT != 0 && obscurityFlags & OBSCURE_LEFT == 0) {
             xShift = -dc.getTextWidthInPixels("0", fontSecondary);
         }
-        var y1;
-        var y2;
+        var y1 = 0;
+        var y2 = 0;
         var expandable = true;
         if (obscurityFlags & OBSCURE_TOP != 0 && obscurityFlags & OBSCURE_BOTTOM == 0) {
             y2 = screenHeight - height2;
@@ -182,6 +273,27 @@ class WorkoutTimerProDataFieldView extends WatchUi.DataField {
             y2 = y1 + height1;
         }
         return [fontPrimary, fontSecondary, height1, height2, y1, y2, xShift, expandable];
+    }
+
+    function getSmallerFont(font as FontType) as FontType {
+        if (font == Graphics.FONT_NUMBER_THAI_HOT) {
+            return Graphics.FONT_NUMBER_HOT;
+        } else if (font == Graphics.FONT_NUMBER_HOT) {
+            return Graphics.FONT_NUMBER_MEDIUM;
+        } else if (font == Graphics.FONT_NUMBER_MEDIUM) {
+            return Graphics.FONT_NUMBER_MILD;
+        } else if (font == Graphics.FONT_NUMBER_MILD) {
+            return Graphics.FONT_LARGE;
+        } else if (font == Graphics.FONT_LARGE) {
+            return Graphics.FONT_MEDIUM;
+        } else if (font == Graphics.FONT_MEDIUM) {
+            return Graphics.FONT_SMALL;
+        } else if (font == Graphics.FONT_SMALL) {
+            return Graphics.FONT_TINY;
+        } else if (font == Graphics.FONT_TINY) {
+            return Graphics.FONT_XTINY;
+        }
+        return Graphics.FONT_XTINY;
     }
 
 }

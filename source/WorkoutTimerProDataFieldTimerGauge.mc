@@ -22,37 +22,56 @@ class TimerGauge extends WatchUi.Drawable {
     hidden var mBackground as ColorValue = Graphics.COLOR_BLACK;
     hidden var mForeground as ColorValue = Graphics.COLOR_WHITE;
 
-    hidden var mFontPrimary as FontType;
-    hidden var mFontSecondary as FontType;
+    hidden var mBaseFontPrimary as FontType = Graphics.FONT_NUMBER_THAI_HOT;
+    hidden var mBaseFontSecondary as FontType = Graphics.FONT_SMALL;
+    hidden var mFontPrimary as FontType = Graphics.FONT_NUMBER_THAI_HOT;
+    hidden var mFontSecondary as FontType = Graphics.FONT_SMALL;
 
-    hidden var mTextPrimary as String;
-    hidden var mTextSecondary as String;
-    hidden var mTextExtra1 as String or Null;
-    hidden var mTextExtra2 as String or Null;
-    hidden var mState;
+    hidden var mTextPrimary as String = "--:--";
+    hidden var mTextSecondary as String = "TIMER";
+    hidden var mTextExtra1 as String? = null;
+    hidden var mTextExtra2 as String? = null;
+    hidden var mState as Number = DEFAULT;
 
-    hidden var mRectWidth;
-    hidden var mRectX;
-    hidden var mXShift;
-    hidden var mHeight1;
-    hidden var mHeight2;
-    hidden var mY1;
-    hidden var mY2;
-    hidden var mExpandable;
+    hidden var mBaseHeight1 as Number = 0;
+    hidden var mBaseHeight2 as Number = 0;
+    hidden var mBaseY1 as Number = 0;
+    hidden var mBaseY2 as Number = 0;
 
-    hidden var isExpanded = false;
+    hidden var mHeight1 as Number = 0;
+    hidden var mHeight2 as Number = 0;
+    hidden var mY1 as Number = 0;
+    hidden var mY2 as Number = 0;
+    hidden var mXShift as Number = 0;
+    hidden var mExpandable as Boolean = false;
+    hidden var mIsExpanded as Boolean = false;
+
+    hidden var mDefaultTag as String = "TIMER";
+    hidden var mOpenLapTag as String = "OPEN LAP";
+    hidden var mWorkoutAlertReadyTag as String = "READY";
+    hidden var mWorkoutRedAlertSetTag as String = "SET";
+    hidden var mWorkoutRedAlertGoTag as String = "GO";
+    hidden var mOpenLapDisplayInSeconds as Number = 5;
 
     function initialize() {
         Drawable.initialize({:identifier => "TimerGauge"});
-        mFontPrimary = Graphics.FONT_NUMBER_THAI_HOT;
-        mFontSecondary = Graphics.FONT_SMALL;
-        mTextPrimary = "--:--";
-        mTextSecondary = Properties.getValue("DefaultTag");
-        mState = DEFAULT;
         updateStyle();
     }
 
-    function setBackground(background as ColorValue) {
+    function setSettings(settings as WorkoutTimerProDataFieldSettings) as Void {
+        mDefaultTag = settings.defaultTag;
+        mOpenLapTag = settings.openLapTag;
+        mWorkoutAlertReadyTag = settings.workoutAlertReadyTag;
+        mWorkoutRedAlertSetTag = settings.workoutRedAlertSetTag;
+        mWorkoutRedAlertGoTag = settings.workoutRedAlertGoTag;
+        mOpenLapDisplayInSeconds = settings.openLapDisplayInSeconds;
+        if (mOpenLapDisplayInSeconds < 1) {
+            mOpenLapDisplayInSeconds = 1;
+        }
+        updateStyle();
+    }
+
+    function setBackground(background as ColorValue) as Void {
         mBackground = background;
         if (mBackground == Graphics.COLOR_BLACK) {
             mForeground = Graphics.COLOR_WHITE;
@@ -62,7 +81,13 @@ class TimerGauge extends WatchUi.Drawable {
         mTextColor = mForeground;
     }
 
-    function setValues(textPrimary as String, textSecondary as String, textExtra1 as String or Null, textExtra2 as String or Null, state as Number) as Void {
+    function setValues(
+        textPrimary as String,
+        textSecondary as String,
+        textExtra1 as String?,
+        textExtra2 as String?,
+        state as Number
+    ) as Void {
         mTextPrimary = textPrimary;
         mTextSecondary = textSecondary;
         mTextExtra1 = textExtra1;
@@ -71,27 +96,49 @@ class TimerGauge extends WatchUi.Drawable {
         updateStyle();
     }
 
-    function setAlignments(fontPrimary as FontType, fontSecondary as FontType, height1 as Number, height2 as Number, y1 as Number, y2 as Number, xShift as Number, expandable as Boolean) {
-        mFontPrimary = fontPrimary;
-        mFontSecondary = fontSecondary;
-        mHeight1 = height1;
-        mHeight2 = height2;
-        mY1 = y1;
-        mY2 = y2;
+    function setAlignments(
+        fontPrimary as FontType,
+        fontSecondary as FontType,
+        height1 as Number,
+        height2 as Number,
+        y1 as Number,
+        y2 as Number,
+        xShift as Number,
+        expandable as Boolean
+    ) as Void {
+        mBaseFontPrimary = fontPrimary;
+        mBaseFontSecondary = fontSecondary;
+        mBaseHeight1 = height1;
+        mBaseHeight2 = height2;
+        mBaseY1 = y1;
+        mBaseY2 = y2;
         mXShift = xShift;
         mExpandable = expandable;
+        applyGeometry(false);
     }
 
-    function swapHeights() as Void {
-        if (mExpandable) {
-            var z = mFontPrimary;
-            mFontPrimary = mFontSecondary;
-            mFontSecondary = z;
-            z = mHeight1;
-            mHeight1 = mHeight2;
-            mHeight2 = z;
-            mY2 = mY1 + mHeight1;
-            isExpanded = !isExpanded;
+    function applyGeometry(expanded as Boolean) as Void {
+        mIsExpanded = expanded && mExpandable;
+        if (mIsExpanded) {
+            mFontPrimary = mBaseFontSecondary;
+            mFontSecondary = mBaseFontPrimary;
+            mHeight1 = mBaseHeight2;
+            mHeight2 = mBaseHeight1;
+            mY1 = mBaseY1;
+            mY2 = mBaseY1 + mBaseHeight2;
+        } else {
+            mFontPrimary = mBaseFontPrimary;
+            mFontSecondary = mBaseFontSecondary;
+            mHeight1 = mBaseHeight1;
+            mHeight2 = mBaseHeight2;
+            mY1 = mBaseY1;
+            mY2 = mBaseY2;
+        }
+    }
+
+    function setSecondaryText(text as String?) as Void {
+        if (text != null) {
+            mTextSecondary = text;
         }
     }
 
@@ -99,46 +146,56 @@ class TimerGauge extends WatchUi.Drawable {
         var screenWidth = dc.getWidth();
         var minWidth = dc.getTextWidthInPixels("01234", mFontSecondary) * 1.5;
         var maxWidth = screenWidth * 0.75;
-        mRectWidth = dc.getTextWidthInPixels(mTextSecondary, mFontSecondary) * 1.5;
-        mRectWidth = mRectWidth > minWidth ? mRectWidth : minWidth;
-        mRectWidth = mRectWidth < maxWidth ? mRectWidth : maxWidth;
-        mRectX = (screenWidth / 2) - (mRectWidth / 2);
+        var rectWidth = dc.getTextWidthInPixels(mTextSecondary, mFontSecondary) * 1.5;
+        rectWidth = rectWidth > minWidth ? rectWidth : minWidth;
+        rectWidth = rectWidth < maxWidth ? rectWidth : maxWidth;
+        var rectX = (screenWidth / 2) - (rectWidth / 2);
 
         dc.setColor(mForeground, mBackground);
         dc.clear();
 
-        dc.drawText(screenWidth / 2 + mXShift, mY2, mFontPrimary, mTextPrimary, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(
+            screenWidth / 2 + mXShift,
+            mY2,
+            mFontPrimary,
+            mTextPrimary,
+            Graphics.TEXT_JUSTIFY_CENTER
+        );
 
         dc.setPenWidth(4);
         dc.setColor(mGaugeColor, Graphics.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(mRectX + mXShift, mY1, mRectWidth, mHeight1, 50);
+        dc.fillRoundedRectangle(rectX + mXShift, mY1, rectWidth, mHeight1, 50);
         dc.setColor(mBorderColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawRoundedRectangle(mRectX + mXShift, mY1, mRectWidth, mHeight1, 50);
+        dc.drawRoundedRectangle(rectX + mXShift, mY1, rectWidth, mHeight1, 50);
         dc.setColor(mTextColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(screenWidth / 2 + mXShift, mY1, mFontSecondary, mTextSecondary, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(
+            screenWidth / 2 + mXShift,
+            mY1,
+            mFontSecondary,
+            mTextSecondary,
+            Graphics.TEXT_JUSTIFY_CENTER
+        );
     }
 
-    function updateStyle() {
-        if (isExpanded) {
-            swapHeights();
-        }
+    function updateStyle() as Void {
         var seconds = System.getClockTime().sec;
-        if (mState & WORKOUT != 0) {
-            if (mState & WORKOUT_ALERT_RED != 0) {
+        var expanded = false;
+
+        if ((mState & WORKOUT) != 0) {
+            if ((mState & WORKOUT_ALERT_RED) != 0) {
                 mTextColor = Graphics.COLOR_WHITE;
-                if (seconds & 1) {
-                    mTextSecondary = Properties.getValue("WorkoutRedAlertSetTag");
+                if ((seconds & 1) != 0) {
+                    mTextSecondary = mWorkoutRedAlertSetTag;
                     mBorderColor = Graphics.COLOR_RED;
                     mGaugeColor = Graphics.COLOR_DK_BLUE;
                 } else {
-                    mTextSecondary = Properties.getValue("WorkoutRedAlertGoTag");
+                    mTextSecondary = mWorkoutRedAlertGoTag;
                     mBorderColor = mBackground;
                     mGaugeColor = Graphics.COLOR_RED;
                 }
-                return;
-            } else if (mState & WORKOUT_ALERT != 0) {
-                if (seconds & 1) {
-                    mTextSecondary = Properties.getValue("WorkoutAlertReadyTag");
+            } else if ((mState & WORKOUT_ALERT) != 0) {
+                if ((seconds & 1) != 0) {
+                    mTextSecondary = mWorkoutAlertReadyTag;
                     mTextColor = Graphics.COLOR_WHITE;
                     mBorderColor = mForeground;
                     mGaugeColor = Graphics.COLOR_DK_BLUE;
@@ -147,86 +204,78 @@ class TimerGauge extends WatchUi.Drawable {
                     mBorderColor = Graphics.COLOR_BLUE;
                     mGaugeColor = mBackground;
                 }
-                return;
-            } else if (mState & WORKOUT_OPEN_LAP != 0) {
-                if (seconds % Properties.getValue("OpenLapDisplayInSeconds") > 0) {
+            } else if ((mState & WORKOUT_OPEN_LAP) != 0) {
+                if (seconds % mOpenLapDisplayInSeconds > 0) {
                     mTextColor = Graphics.COLOR_BLACK;
                     mBorderColor = mBackground;
                     mGaugeColor = Graphics.COLOR_YELLOW;
                 } else {
-                    mTextSecondary = Properties.getValue("OpenLapTag");;
+                    mTextSecondary = mOpenLapTag;
                     mTextColor = mForeground;
                     mBorderColor = Graphics.COLOR_YELLOW;
                     mGaugeColor = mBackground;
                 }
+            } else if ((seconds % 5 > 1) || ((mState & DISTANCE) == 0)) {
+                mTextColor = mForeground;
+                mBorderColor = Graphics.COLOR_BLUE;
+                mGaugeColor = mBackground;
             } else {
-                if (seconds % 5 > 1 || mState & DISTANCE == 0) {
-                    mTextColor = mForeground;
-                    mBorderColor = Graphics.COLOR_BLUE;
-                    mGaugeColor = mBackground;
-                } else {
-                    if (!isExpanded) {
-                        swapHeights();
-                    }
-                    if (seconds % 10 > 2) {
-                        mTextSecondary = mTextExtra1;
-                        if (mState & NAVIGATION != 0) {
-                            mTextColor = mForeground;
-                            mBorderColor = Graphics.COLOR_DK_GREEN;
-                            mGaugeColor = mBackground;
-                        } else {
-                            mTextColor = Graphics.COLOR_BLACK;
-                            mBorderColor = mBackground;
-                            mGaugeColor = Graphics.COLOR_BLUE;
-                        }
+                expanded = true;
+                if (seconds % 10 > 2) {
+                    setSecondaryText(mTextExtra1);
+                    if ((mState & NAVIGATION) != 0) {
+                        mTextColor = mForeground;
+                        mBorderColor = Graphics.COLOR_DK_GREEN;
+                        mGaugeColor = mBackground;
                     } else {
-                        mTextSecondary = mTextExtra2;
-                        mTextColor = Graphics.COLOR_WHITE;
+                        mTextColor = Graphics.COLOR_BLACK;
                         mBorderColor = mBackground;
-                        mGaugeColor = Graphics.COLOR_DK_GRAY;
+                        mGaugeColor = Graphics.COLOR_BLUE;
                     }
+                } else {
+                    setSecondaryText(mTextExtra2);
+                    mTextColor = Graphics.COLOR_WHITE;
+                    mBorderColor = mBackground;
+                    mGaugeColor = Graphics.COLOR_DK_GRAY;
                 }
             }
-        } else if (mState & NAVIGATION != 0) {
+        } else if ((mState & NAVIGATION) != 0) {
             if (seconds % 5 > 1) {
                 mTextColor = mForeground;
                 mBorderColor = Graphics.COLOR_DK_GREEN;
                 mGaugeColor = mBackground;
             } else {
-                if (!isExpanded) {
-                    swapHeights();
-                }
+                expanded = true;
                 mBorderColor = mBackground;
                 if (seconds % 10 > 2) {
-                    mTextSecondary = mTextExtra1;
+                    setSecondaryText(mTextExtra1);
                     mTextColor = Graphics.COLOR_BLACK;
                     mGaugeColor = Graphics.COLOR_DK_GREEN;
                 } else {
-                    mTextSecondary = mTextExtra2;
+                    setSecondaryText(mTextExtra2);
                     mTextColor = Graphics.COLOR_WHITE;
                     mGaugeColor = Graphics.COLOR_DK_GRAY;
                 }
             }
-        } else if (mState & DISTANCE != 0) {
+        } else if ((mState & DISTANCE) != 0) {
             if (seconds % 5 > 1) {
                 mTextColor = Graphics.COLOR_WHITE;
                 mBorderColor = mBackground;
                 mGaugeColor = Graphics.COLOR_DK_GRAY;
             } else {
-                if (!isExpanded) {
-                    swapHeights();
-                }
-                mTextSecondary = mTextExtra1;
+                expanded = true;
+                setSecondaryText(mTextExtra1);
                 mTextColor = mForeground;
                 mBorderColor = Graphics.COLOR_DK_RED;
                 mGaugeColor = mBackground;
             }
         } else {
-            mTextSecondary = Properties.getValue("DefaultTag");
+            mTextSecondary = mDefaultTag;
             mTextColor = mForeground;
             mBorderColor = mBackground;
             mGaugeColor = mBackground;
         }
-    }
 
+        applyGeometry(expanded);
+    }
 }
