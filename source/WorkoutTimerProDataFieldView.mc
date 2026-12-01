@@ -107,7 +107,6 @@ class WorkoutTimerProDataFieldView extends WatchUi.DataField {
                         var workoutAverageSpeed = info.averageSpeed;
                         if (workoutAverageSpeed != null) {
                             mDistanceToComplete = mWorkoutStepTimer * workoutAverageSpeed;
-                            System.println(mDistanceToComplete.toString() + "m, " + workoutAverageSpeed.toString() + "mps");
                         }
                         if (mWorkoutStepTimer < mSettings.workoutAlertThreshold) {
                             mActivityState = mActivityState | WORKOUT_ALERT;
