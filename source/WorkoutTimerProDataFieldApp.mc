@@ -15,6 +15,7 @@ class WorkoutTimerProDataFieldSettings {
     var allowedOffCourseDistance as Number = 100;
     var minDistanceToActivate as Number = 200;
     var expandExtraFields as Boolean = false;
+    var demoMode as Boolean = false;
 
     function initialize() {
         reload();
@@ -33,6 +34,7 @@ class WorkoutTimerProDataFieldSettings {
         allowedOffCourseDistance = readNumber("AllowedOffCourseDistance", 100);
         minDistanceToActivate = readNumber("MinDistanceToActivate", 200);
         expandExtraFields = readBoolean("ExpandExtraFields", false);
+        demoMode = readBoolean("DemoMode", false);
 
         if (workoutAlertThreshold < 0) {
             workoutAlertThreshold = 40;

@@ -56,6 +56,7 @@ All settings can be customized via **Garmin Connect** or **Garmin Express**:
 | :--- | :--- | :--- | :--- |
 | `DefaultTag` | Text (`alphaNumeric`) | Required, max 10 chars | Default label tag displayed during standard activity states. |
 | `ExpandExtraFields` | Toggle (`boolean`) | — | Enables expanded secondary fields when the data field is placed in a non-top/bottom-obscured layout slot. |
+| `DemoMode` | Toggle (`boolean`) | Default `false` | Cycles through timer, distance, navigation, workout, alert, and open-lap examples for visual testing. |
 
 ### Advanced Settings
 

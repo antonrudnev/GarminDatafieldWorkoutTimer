@@ -57,6 +57,53 @@ class WorkoutTimerProDataFieldView extends WatchUi.DataField {
     // Note that compute() and onUpdate() are asynchronous, and there is no
     // guarantee that compute() will be called before onUpdate().
     function compute(info as Activity.Info) as Void {
+        if (mSettings.demoMode) {
+            var clockSeconds = System.getClockTime().sec;
+            var phase = (clockSeconds % 30) / 5;
+            mActivityState = DEFAULT;
+            mActivityTimer = 0;
+            mActivityDistance = 0.0;
+            mWorkoutStepTimer = 0;
+            mDistanceToComplete = 0.0;
+            mDistanceToDestination = 0.0;
+            mTimeToDestination = 0;
+
+            if (phase == 0) {
+                mActivityTimer = 125;
+            } else if (phase == 1) {
+                mActivityState = DISTANCE;
+                mActivityTimer = 1542;
+                mActivityDistance = 4250.0;
+            } else if (phase == 2) {
+                mActivityState = DISTANCE | NAVIGATION;
+                mActivityTimer = 4530;
+                mActivityDistance = 7500.0;
+                mDistanceToDestination = 1850.0;
+                mTimeToDestination = 540;
+            } else if (phase == 3) {
+                mActivityState = DISTANCE | WORKOUT;
+                mWorkoutStepTimer = 95;
+                mActivityTimer = 4530;
+                mDistanceToComplete = 380.0;
+                mActivityDistance = 5000.0;
+            } else if (phase == 4) {
+                mActivityTimer = 1542;
+                mActivityDistance = 5000.0;
+                if ((clockSeconds % 5) < 2) {
+                    mActivityState = WORKOUT | WORKOUT_ALERT;
+                    mWorkoutStepTimer = 25;
+                } else {
+                    mActivityState = WORKOUT | WORKOUT_ALERT | WORKOUT_ALERT_RED;
+                    mWorkoutStepTimer = 8;
+                }
+            } else if (phase == 5) {
+                mActivityState = WORKOUT | WORKOUT_OPEN_LAP;
+                mWorkoutStepTimer = 45;
+                mActivityTimer = 2100;
+            }
+            return;
+        }
+
         mDistanceToComplete = 0.0;
         mDistanceToDestination = 0.0;
         mTimeToDestination = 0;
