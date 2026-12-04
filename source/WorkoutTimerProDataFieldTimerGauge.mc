@@ -43,8 +43,10 @@ class TimerGauge extends WatchUi.Drawable {
     hidden var mY1 as Number = 0;
     hidden var mY2 as Number = 0;
     hidden var mXShift as Number = 0;
+    hidden var mHorizontalMargin as Number = 0;
     hidden var mExpandable as Boolean = false;
     hidden var mIsExpanded as Boolean = false;
+    hidden var mExpandExtraFields as Boolean = false;
 
     hidden var mDefaultTag as String = "TIMER";
     hidden var mOpenLapTag as String = "OPEN LAP";
@@ -59,6 +61,7 @@ class TimerGauge extends WatchUi.Drawable {
     }
 
     function setSettings(settings as WorkoutTimerProDataFieldSettings) as Void {
+        mExpandExtraFields = settings.expandExtraFields;
         mDefaultTag = settings.defaultTag;
         mOpenLapTag = settings.openLapTag;
         mWorkoutAlertReadyTag = settings.workoutAlertReadyTag;
@@ -104,6 +107,7 @@ class TimerGauge extends WatchUi.Drawable {
         y1 as Number,
         y2 as Number,
         xShift as Number,
+        horizontalMargin as Number,
         expandable as Boolean
     ) as Void {
         mBaseFontPrimary = fontPrimary;
@@ -113,12 +117,13 @@ class TimerGauge extends WatchUi.Drawable {
         mBaseY1 = y1;
         mBaseY2 = y2;
         mXShift = xShift;
+        mHorizontalMargin = horizontalMargin;
         mExpandable = expandable;
         applyGeometry(false);
     }
 
     function applyGeometry(expanded as Boolean) as Void {
-        mIsExpanded = expanded && mExpandable;
+        mIsExpanded = expanded && mExpandable && mExpandExtraFields;
         if (mIsExpanded) {
             mFontPrimary = mBaseFontSecondary;
             mFontSecondary = mBaseFontPrimary;
@@ -136,6 +141,43 @@ class TimerGauge extends WatchUi.Drawable {
         }
     }
 
+    function getEffectiveFontHeight(dc as Dc, font as FontType) as Number {
+        if (font == Graphics.FONT_NUMBER_THAI_HOT
+                || font == Graphics.FONT_NUMBER_HOT
+                || font == Graphics.FONT_NUMBER_MEDIUM
+                || font == Graphics.FONT_NUMBER_MILD) {
+            return (dc.getFontHeight(font) * 0.70).toNumber();
+        } else if (font == Graphics.FONT_LARGE
+                || font == Graphics.FONT_MEDIUM
+                || font == Graphics.FONT_SMALL
+                || font == Graphics.FONT_TINY
+                || font == Graphics.FONT_XTINY) {
+            return (dc.getFontHeight(font) * 0.80).toNumber();
+        }
+        return dc.getFontHeight(font);
+    }
+
+    function getSmallerFont(font as FontType) as FontType {
+        if (font == Graphics.FONT_NUMBER_THAI_HOT) {
+            return Graphics.FONT_NUMBER_HOT;
+        } else if (font == Graphics.FONT_NUMBER_HOT) {
+            return Graphics.FONT_NUMBER_MEDIUM;
+        } else if (font == Graphics.FONT_NUMBER_MEDIUM) {
+            return Graphics.FONT_NUMBER_MILD;
+        } else if (font == Graphics.FONT_NUMBER_MILD) {
+            return Graphics.FONT_LARGE;
+        } else if (font == Graphics.FONT_LARGE) {
+            return Graphics.FONT_MEDIUM;
+        } else if (font == Graphics.FONT_MEDIUM) {
+            return Graphics.FONT_SMALL;
+        } else if (font == Graphics.FONT_SMALL) {
+            return Graphics.FONT_TINY;
+        } else if (font == Graphics.FONT_TINY) {
+            return Graphics.FONT_XTINY;
+        }
+        return Graphics.FONT_XTINY;
+    }
+
     function setSecondaryText(text as String?) as Void {
         if (text != null) {
             mTextSecondary = text;
@@ -144,36 +186,57 @@ class TimerGauge extends WatchUi.Drawable {
 
     function draw(dc as Dc) as Void {
         var screenWidth = dc.getWidth();
-        var minWidth = dc.getTextWidthInPixels("01234", mFontSecondary) * 1.5;
-        var maxWidth = screenWidth * 0.75;
-        var rectWidth = dc.getTextWidthInPixels(mTextSecondary, mFontSecondary) * 1.5;
+        var centerX = screenWidth / 2 + mXShift;
+        var availableWidth = screenWidth - (2 * mHorizontalMargin);
+        if (availableWidth < 0) {
+            availableWidth = 0;
+        }
+
+        var drawFontPrimary = mFontPrimary;
+        while ((dc.getTextWidthInPixels(mTextPrimary, drawFontPrimary) > availableWidth
+                    || getEffectiveFontHeight(dc, drawFontPrimary) > mHeight2)
+                && getSmallerFont(drawFontPrimary) != drawFontPrimary) {
+            drawFontPrimary = getSmallerFont(drawFontPrimary);
+        }
+
+        var drawFontSecondary = mFontSecondary;
+        while ((dc.getTextWidthInPixels(mTextSecondary, drawFontSecondary) * 1.25 > availableWidth
+                    || getEffectiveFontHeight(dc, drawFontSecondary) > mHeight1)
+                && getSmallerFont(drawFontSecondary) != drawFontSecondary) {
+            drawFontSecondary = getSmallerFont(drawFontSecondary);
+        }
+
+        var minWidth = dc.getTextWidthInPixels("01234", drawFontSecondary) * 1.5;
+        var rectWidth = dc.getTextWidthInPixels(mTextSecondary, drawFontSecondary) * 1.5;
         rectWidth = rectWidth > minWidth ? rectWidth : minWidth;
-        rectWidth = rectWidth < maxWidth ? rectWidth : maxWidth;
-        var rectX = (screenWidth / 2) - (rectWidth / 2);
+        rectWidth = rectWidth < availableWidth ? rectWidth : availableWidth;
+        var rectX = centerX - (rectWidth / 2);
+        var rectY = mY1 - 1;
+        var rectHeight = mHeight1 + 2;
 
         dc.setColor(mForeground, mBackground);
         dc.clear();
 
         dc.drawText(
-            screenWidth / 2 + mXShift,
-            mY2,
-            mFontPrimary,
+            centerX,
+            mY2 + mHeight2 / 2,
+            drawFontPrimary,
             mTextPrimary,
-            Graphics.TEXT_JUSTIFY_CENTER
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
         );
 
         dc.setPenWidth(4);
         dc.setColor(mGaugeColor, Graphics.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(rectX + mXShift, mY1, rectWidth, mHeight1, 50);
+        dc.fillRoundedRectangle(rectX, rectY, rectWidth, rectHeight, 50);
         dc.setColor(mBorderColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawRoundedRectangle(rectX + mXShift, mY1, rectWidth, mHeight1, 50);
+        dc.drawRoundedRectangle(rectX, rectY, rectWidth, rectHeight, 50);
         dc.setColor(mTextColor, Graphics.COLOR_TRANSPARENT);
         dc.drawText(
-            screenWidth / 2 + mXShift,
-            mY1,
-            mFontSecondary,
+            centerX,
+            mY1 + mHeight1 / 2,
+            drawFontSecondary,
             mTextSecondary,
-            Graphics.TEXT_JUSTIFY_CENTER
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
         );
     }
 

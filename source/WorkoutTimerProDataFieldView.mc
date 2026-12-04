@@ -38,7 +38,8 @@ class WorkoutTimerProDataFieldView extends WatchUi.DataField {
                 alignments[4],
                 alignments[5],
                 alignments[6],
-                alignments[7]
+                alignments[7],
+                alignments[8]
             );
         }
     }
@@ -207,71 +208,91 @@ class WorkoutTimerProDataFieldView extends WatchUi.DataField {
         }
     }
 
-    function computeAlignments(dc as Dc) as [FontType, FontType, Number, Number, Number, Number, Number, Boolean] {
+    function getEffectiveFontHeight(dc as Dc, font as FontType) as Number {
+        if (font == Graphics.FONT_NUMBER_THAI_HOT
+                || font == Graphics.FONT_NUMBER_HOT
+                || font == Graphics.FONT_NUMBER_MEDIUM
+                || font == Graphics.FONT_NUMBER_MILD) {
+            return (dc.getFontHeight(font) * 0.70).toNumber();
+        } else if (font == Graphics.FONT_LARGE
+                || font == Graphics.FONT_MEDIUM
+                || font == Graphics.FONT_SMALL
+                || font == Graphics.FONT_TINY
+                || font == Graphics.FONT_XTINY) {
+            return (dc.getFontHeight(font) * 0.80).toNumber();
+        }
+        return dc.getFontHeight(font);
+    }
+
+    function computeAlignments(dc as Dc) as [FontType, FontType, Number, Number, Number, Number, Number, Number, Boolean] {
         var fontPrimary = Graphics.FONT_NUMBER_THAI_HOT;
-        var fontSecondary = Graphics.FONT_SMALL;
+        var fontSecondary = Graphics.FONT_MEDIUM;
         var screenHeight = dc.getHeight();
-        var height1 = dc.getFontHeight(fontSecondary);
-        var height2 = dc.getFontHeight(fontPrimary);
-        var flag = false;
-        while (height1 + height2 > screenHeight) {
+        var obscurityFlags = DataField.getObscurityFlags();
+        var topPadding = ((obscurityFlags & OBSCURE_TOP) != 0
+                && (obscurityFlags & OBSCURE_BOTTOM) == 0) ? 8 : 0;
+        var bottomPadding = ((obscurityFlags & OBSCURE_BOTTOM) != 0
+                && (obscurityFlags & OBSCURE_TOP) == 0) ? 8 : 0;
+        var availableHeight = screenHeight - topPadding - bottomPadding;
+        var height1 = getEffectiveFontHeight(dc, fontSecondary);
+        var height2 = getEffectiveFontHeight(dc, fontPrimary);
+        var primarySteps = 0;
+        while (height1 + height2 + 4 > availableHeight) {
             var smallerPrimaryForHeight = getSmallerFont(fontPrimary);
             var smallerSecondaryForHeight = getSmallerFont(fontSecondary);
-            if (flag && smallerSecondaryForHeight != fontSecondary) {
-                fontSecondary = smallerSecondaryForHeight;
-            } else if (smallerPrimaryForHeight != fontPrimary) {
+            if (smallerPrimaryForHeight != fontPrimary
+                    && (primarySteps < 2 || smallerSecondaryForHeight == fontSecondary)) {
                 fontPrimary = smallerPrimaryForHeight;
+                primarySteps += 1;
             } else if (smallerSecondaryForHeight != fontSecondary) {
                 fontSecondary = smallerSecondaryForHeight;
+                primarySteps = 0;
+            } else if (smallerPrimaryForHeight != fontPrimary) {
+                fontPrimary = smallerPrimaryForHeight;
+                primarySteps += 1;
             } else
             {
                 break;
             }
-            flag = !flag;
-            height1 = dc.getFontHeight(fontSecondary);
-            height2 = dc.getFontHeight(fontPrimary);
-        }     
+            height1 = getEffectiveFontHeight(dc, fontSecondary);
+            height2 = getEffectiveFontHeight(dc, fontPrimary);
+            while (height1 > height2 && getSmallerFont(fontSecondary) != fontSecondary) {
+                fontSecondary = getSmallerFont(fontSecondary);
+                height1 = getEffectiveFontHeight(dc, fontSecondary);
+            }
+        }
         var screenWidth = dc.getWidth();
-        while (screenWidth < dc.getTextWidthInPixels("00:00:00", fontPrimary)) {
-            var smallerPrimaryForWidth = getSmallerFont(fontPrimary);
-            if (smallerPrimaryForWidth == fontPrimary) {
-                break;
-            }
-            fontPrimary = smallerPrimaryForWidth;
-        }
-        while (screenWidth < dc.getTextWidthInPixels("00:00:00", fontSecondary) * 1.5) {
-            var smallerSecondaryForWidth = getSmallerFont(fontSecondary);
-            if (smallerSecondaryForWidth == fontSecondary) {
-                break;
-            }
-            fontSecondary = smallerSecondaryForWidth;
-        }
-        height1 = dc.getFontHeight(fontSecondary);
-        height2 = dc.getFontHeight(fontPrimary);
-        var obscurityFlags = DataField.getObscurityFlags();
+        var obscuresLeft = (obscurityFlags & OBSCURE_LEFT) != 0;
+        var obscuresRight = (obscurityFlags & OBSCURE_RIGHT) != 0;
+        var obscuresTopOrBottom = (obscurityFlags & (OBSCURE_TOP | OBSCURE_BOTTOM)) != 0;
         var xShift = 0;
-        if (obscurityFlags & OBSCURE_LEFT != 0 && obscurityFlags & OBSCURE_RIGHT == 0) {
-            xShift = dc.getTextWidthInPixels("0", fontSecondary);
-        } else if (obscurityFlags & OBSCURE_RIGHT != 0 && obscurityFlags & OBSCURE_LEFT == 0) {
-            xShift = -dc.getTextWidthInPixels("0", fontSecondary);
+        var horizontalMargin = 0;
+        if (obscuresLeft || obscuresRight) {
+            horizontalMargin = dc.getTextWidthInPixels("0", fontSecondary);
+            if (obscuresLeft && !obscuresRight) {
+                xShift = horizontalMargin / 2;
+            } else if (obscuresRight && !obscuresLeft) {
+                xShift = -horizontalMargin / 2;
+            }
+        } else if (obscuresTopOrBottom) {
+            horizontalMargin = (screenWidth * 0.05).toNumber();
         }
         var y1 = 0;
         var y2 = 0;
         var expandable = true;
-        if (obscurityFlags & OBSCURE_TOP != 0 && obscurityFlags & OBSCURE_BOTTOM == 0) {
-            y2 = screenHeight - height2;
-            y1 = y2 - height1;
+        if (topPadding > 0) {
+            y1 = topPadding + (availableHeight - height1 - height2 - 4) / 2;
+            y2 = y1 + height1 + 4;
             expandable = false;
-        } else if (obscurityFlags & OBSCURE_BOTTOM != 0 && obscurityFlags & OBSCURE_TOP == 0) {
-            y2 = 0;
-            y1 = height2;
+        } else if (bottomPadding > 0) {
+            y2 = topPadding + (availableHeight - height1 - height2 - 4) / 2;
+            y1 = y2 + height2 + 4;
             expandable = false;
         } else {
-            y1 = (screenHeight - height1 - height2) / 2;
-            y1 = y1 >= 5 ? y1 : 5;
-            y2 = y1 + height1;
+            y1 = topPadding + (availableHeight - height1 - height2 - 4) / 2;
+            y2 = y1 + height1 + 4;
         }
-        return [fontPrimary, fontSecondary, height1, height2, y1, y2, xShift, expandable];
+        return [fontPrimary, fontSecondary, height1, height2, y1, y2, xShift, horizontalMargin, expandable];
     }
 
     function getSmallerFont(font as FontType) as FontType {

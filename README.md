@@ -62,12 +62,11 @@ All settings can be customized via **Garmin Connect** or **Garmin Express**:
 | Property | Type | Constraints | Description |
 | :--- | :--- | :--- | :--- |
 | `OpenLapTag` | Text (`alphaNumeric`) | Required, max 10 chars | Tag displayed when a workout step has an open duration (`WORKOUT_OPEN_LAP`). |
-| `PhoneAlertTag` | Text (`alphaNumeric`) | Required, max 10 chars | Tag used for phone alert states. |
 | `WorkoutAlertReadyTag` | Text (`alphaNumeric`) | Required, max 10 chars | Tag displayed when entering the initial workout step alert threshold. |
 | `WorkoutRedAlertSetTag` | Text (`alphaNumeric`) | Required, max 10 chars | Tag displayed during the final red alert countdown ("Set"). |
 | `WorkoutRedAlertGoTag` | Text (`alphaNumeric`) | Required, max 10 chars | Tag displayed upon workout step transition ("Go"). |
-| `WorkoutAlertTheshold` | Number (`numeric`) | Min `0` | Seconds remaining in a timed workout step to trigger `WORKOUT_ALERT`. |
-| `WorkoutRedAlertTheshold` | Number (`numeric`) | `0` – `60` | Seconds remaining in a timed workout step to trigger `WORKOUT_ALERT_RED`. |
+| `WorkoutAlertThreshold` | Number (`numeric`) | Min `0` | Seconds remaining in a timed workout step to trigger `WORKOUT_ALERT`. |
+| `WorkoutRedAlertThreshold` | Number (`numeric`) | `0` – `60` | Seconds remaining in a timed workout step to trigger `WORKOUT_ALERT_RED`. |
 | `OpenLapDisplayInSeconds` | Number (`numeric`) | Min `1` | Controls seconds display behavior during open laps. |
 | `AllowedOffCourseDistance` | Number (`numeric`) | Min `100` | Maximum off-course distance (in meters) before navigation metrics are suppressed. |
 | `MinDistanceToActivate` | Number (`numeric`) | Min `100` | Minimum elapsed activity distance (in meters) required to activate distance/navigation states. |

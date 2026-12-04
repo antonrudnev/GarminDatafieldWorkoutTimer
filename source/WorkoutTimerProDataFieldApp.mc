@@ -6,7 +6,6 @@ class WorkoutTimerProDataFieldSettings {
 
     var defaultTag as String = "TIMER";
     var openLapTag as String = "OPEN LAP";
-    var phoneAlertTag as String = "PHONE";
     var workoutAlertReadyTag as String = "READY";
     var workoutRedAlertSetTag as String = "SET";
     var workoutRedAlertGoTag as String = "GO";
@@ -24,13 +23,12 @@ class WorkoutTimerProDataFieldSettings {
     function reload() as Void {
         defaultTag = readString("DefaultTag", "TIMER");
         openLapTag = readString("OpenLapTag", "OPEN LAP");
-        phoneAlertTag = readString("PhoneAlertTag", "PHONE");
         workoutAlertReadyTag = readString("WorkoutAlertReadyTag", "READY");
         workoutRedAlertSetTag = readString("WorkoutRedAlertSetTag", "SET");
         workoutRedAlertGoTag = readString("WorkoutRedAlertGoTag", "GO");
 
-        workoutAlertThreshold = readNumber("WorkoutAlertTheshold", 40);
-        workoutRedAlertThreshold = readNumber("WorkoutRedAlertTheshold", 15);
+        workoutAlertThreshold = readNumber("WorkoutAlertThreshold", 40);
+        workoutRedAlertThreshold = readNumber("WorkoutRedAlertThreshold", 15);
         openLapDisplayInSeconds = readNumber("OpenLapDisplayInSeconds", 5);
         allowedOffCourseDistance = readNumber("AllowedOffCourseDistance", 100);
         minDistanceToActivate = readNumber("MinDistanceToActivate", 200);

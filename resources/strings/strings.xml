@@ -2,12 +2,11 @@
     <string id="AppName">TimerPro</string>
     <string id="DefaultTagName">Data field name</string>
     <string id="OpenLapTagName">Open lap alert tag</string>
-    <string id="PhoneAlertTagName">Phone disconnected alert tag</string>
     <string id="WorkoutAlertReadyTagName">Workout alert READY tag</string>
     <string id="WorkoutRedAlertSetTagName">Workout red alert SET tag</string>
     <string id="WorkoutRedAlertGoTagName">Workout red alert GO tag</string>
-    <string id="WorkoutAlertThesholdName">Workout alert theshold in seconds</string>
-    <string id="WorkoutRedAlertThesholdName">Workout red alert theshold in seconds</string>
+    <string id="WorkoutAlertThresholdName">Workout alert threshold in seconds</string>
+    <string id="WorkoutRedAlertThresholdName">Workout red alert threshold in seconds</string>
     <string id="OpenLapDisplayInSecondsName">Display open lap tag each second defined</string>
     <string id="AllowedOffCourseDistanceName">Allowed off course distance (m) for navigation mode</string>
     <string id="MinDistanceToActivateName">Minimum distance (m) to run before extra fields are activated</string>
