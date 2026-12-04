@@ -148,7 +148,8 @@ class WorkoutTimerProDataFieldView extends WatchUi.DataField {
                 mWorkoutStepTimer = mActivityTimer - mWorkoutPrevStepCompleteTime;
                 if (workoutStep.durationType == Activity.WORKOUT_STEP_DURATION_TIME) {
                     var nextStepInfo = getNextWorkoutStepInfo();
-                    var hasNextStep = nextStepInfo != null && nextStepInfo != workoutStepInfo;
+                    var hasNextStep = (nextStepInfo != null && nextStepInfo != workoutStepInfo)
+                        || (workoutStepInfo.step instanceof Activity.WorkoutIntervalStep);
                     if (workoutStep.durationValue != null) {
                         mWorkoutStepTimer = (workoutStep.durationValue - mWorkoutStepTimer).toNumber();
                         if (mWorkoutStepTimer < 0) {
@@ -338,15 +339,15 @@ class WorkoutTimerProDataFieldView extends WatchUi.DataField {
         var y2 = 0;
         var expandable = true;
         if (topPadding > 0) {
-            y1 = topPadding + (availableHeight - height1 - height2 - 4) / 2;
+            y1 = topPadding + (availableHeight - height1 - height2 - 4) / 2 + 2;
             y2 = y1 + height1 + 4;
             expandable = false;
         } else if (bottomPadding > 0) {
-            y2 = topPadding + (availableHeight - height1 - height2 - 4) / 2;
+            y2 = topPadding + (availableHeight - height1 - height2 - 4) / 2 + 2;
             y1 = y2 + height2 + 4;
             expandable = false;
         } else {
-            y1 = topPadding + (availableHeight - height1 - height2 - 4) / 2;
+            y1 = topPadding + (availableHeight - height1 - height2 - 4) / 2 + 2;
             y2 = y1 + height1 + 4;
         }
         return [fontPrimary, fontSecondary, height1, height2, y1, y2, xShift, horizontalMargin, expandable];
