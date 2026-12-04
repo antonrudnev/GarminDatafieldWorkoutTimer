@@ -147,6 +147,8 @@ class WorkoutTimerProDataFieldView extends WatchUi.DataField {
                 }
                 mWorkoutStepTimer = mActivityTimer - mWorkoutPrevStepCompleteTime;
                 if (workoutStep.durationType == Activity.WORKOUT_STEP_DURATION_TIME) {
+                    var nextStepInfo = getNextWorkoutStepInfo();
+                    var hasNextStep = nextStepInfo != null && nextStepInfo != workoutStepInfo;
                     if (workoutStep.durationValue != null) {
                         mWorkoutStepTimer = (workoutStep.durationValue - mWorkoutStepTimer).toNumber();
                         if (mWorkoutStepTimer < 0) {
@@ -156,10 +158,10 @@ class WorkoutTimerProDataFieldView extends WatchUi.DataField {
                         if (workoutAverageSpeed != null) {
                             mDistanceToComplete = mWorkoutStepTimer * workoutAverageSpeed;
                         }
-                        if (mWorkoutStepTimer < mSettings.workoutAlertThreshold) {
+                        if (hasNextStep && mWorkoutStepTimer < mSettings.workoutAlertThreshold) {
                             mActivityState = mActivityState | WORKOUT_ALERT;
                         }
-                        if (mWorkoutStepTimer < mSettings.workoutRedAlertThreshold) {
+                        if (hasNextStep && mWorkoutStepTimer < mSettings.workoutRedAlertThreshold) {
                             mActivityState = mActivityState | WORKOUT_ALERT_RED;
                         }
                     }
@@ -173,6 +175,14 @@ class WorkoutTimerProDataFieldView extends WatchUi.DataField {
     function getCurrentWorkoutStepInfo() as Activity.WorkoutStepInfo? {
         try {
             return Activity.getCurrentWorkoutStep();
+        } catch (ex instanceof Lang.OperationNotAllowedException) {
+            return null;
+        }
+    }
+
+    function getNextWorkoutStepInfo() as Activity.WorkoutStepInfo? {
+        try {
+            return Activity.getNextWorkoutStep();
         } catch (ex instanceof Lang.OperationNotAllowedException) {
             return null;
         }
