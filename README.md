@@ -8,14 +8,14 @@
 
 * **Context-Aware Dynamic Display:** Automatically detects whether you are in a **Default Activity**, **Navigating a Course**, or executing a **Structured Workout** (or combining workouts with navigation) and updates the displayed metrics accordingly.
 * **Smart Structured Workout Timer:**
-  * Counts down remaining time for timed workout steps (`WORKOUT_STEP_DURATION_TIME`) and estimates remaining step distance based on your current average speed.
+  * Counts down remaining time for timed workout steps (`WORKOUT_STEP_DURATION_TIME`) and estimates remaining step distance using your current smoothed GAP speed (so warm-ups or recovery intervals do not skew active interval projections).
   * Tracks elapsed step time for open/lap-button steps (`WORKOUT_STEP_DURATION_OPEN`).
   * Supports interval steps (`WorkoutIntervalStep`) by automatically reading the active step.
 * **Two-Stage Step Transition Alerts:** Triggers configurable **Ready** (`WORKOUT_ALERT`) and **Red Alert** (`WORKOUT_ALERT_RED`) states as a timed step nears completion, switching the countdown to a clean seconds-only format during final seconds.
 * **Intelligent Course Navigation & GAP-Adjusted ETE:**
   * Activates navigation metrics once you pass a configurable minimum distance (`MinDistanceToActivate`) and remain within your allowed off-course threshold (`AllowedOffCourseDistance`).
-  * Calculates **Estimated Time to Destination (ETE)** using **Grade-Adjusted Pace (GAP)** (derived from a 15-point rolling elevation buffer) combined with **progress-weighted speed blending**—relying on cumulative flat-equivalent speed early in the course for stability and smoothly shifting weight toward current smoothed GAP speed near the finish.
-  * Tracks course progress directly from remaining route distance so off-course detours do not skew completion percentage, and automatically detects course completion both within **50 meters** of the destination and when passing the finish point slightly off-line.
+  * Calculates **Estimated Time to Destination (ETE)** using **Grade-Adjusted Pace (GAP)** (derived from a 15-point rolling elevation buffer) combined with **progress-weighted speed blending**—relying on cumulative flat-equivalent speed early in a session for stability and smoothly shifting weight toward current smoothed GAP speed near the finish.
+  * Computes route completion dynamically from elapsed and remaining distance (`elapsed / (elapsed + remaining)`) so loading a new route mid-run works seamlessly, and automatically detects course completion both within **50 meters** of the destination and when passing the finish point slightly off-line.
 * **Adaptive Layout & Obscurity Handling:** Automatically scales primary and secondary fonts to fit any data field grid size and adjusts X/Y alignment based on screen curvature (`OBSCURE_TOP`, `OBSCURE_BOTTOM`, `OBSCURE_LEFT`, `OBSCURE_RIGHT`).
 * **Zero Permissions Required:** Operates completely offline using built-in `Activity.Info` telemetry with zero external app permissions.
 

@@ -16,7 +16,6 @@ class WorkoutTimerProDataFieldView extends WatchUi.DataField {
     hidden var mDistanceToDestination as Float = 0.0;
     hidden var mTimeToDestination as Number = 0;
     hidden var mCourseComplete as Boolean = false;
-    hidden var mInitialCourseDistance as Float = 0.0;
     hidden var mMinDistanceToDestination as Float = -1.0;
     hidden var mSmoothedGapSpeed as Float = 0.0;
     hidden var mTotalGapDistance as Float = 0.0;
@@ -34,7 +33,6 @@ class WorkoutTimerProDataFieldView extends WatchUi.DataField {
     }
 
     function resetState() as Void {
-        mInitialCourseDistance = 0.0;
         mMinDistanceToDestination = -1.0;
         mSmoothedGapSpeed = 0.0;
         mTotalGapDistance = 0.0;
@@ -226,17 +224,13 @@ class WorkoutTimerProDataFieldView extends WatchUi.DataField {
                             && offCourseDistance < mSettings.allowedOffCourseDistance
                             && !mCourseComplete) {
                         mActivityState = mActivityState | NAVIGATION;
-                        if (mInitialCourseDistance <= 0.0
-                                || destinationDistance > mInitialCourseDistance + 100.0) {
-                            mInitialCourseDistance = destinationDistance;
-                            mMinDistanceToDestination = -1.0;
-                        }
                         if (mMinDistanceToDestination < 0.0
                                 || destinationDistance < mMinDistanceToDestination) {
                             mMinDistanceToDestination = destinationDistance;
                         }
-                        var p = (mInitialCourseDistance > 0.0)
-                            ? (1.0 - (destinationDistance / mInitialCourseDistance))
+                        var totalCourseDistance = elapsedDistance + destinationDistance;
+                        var p = (totalCourseDistance > 0.0)
+                            ? (elapsedDistance / totalCourseDistance)
                             : 0.0;
                         if (p < 0.0) {
                             p = 0.0;
@@ -283,9 +277,14 @@ class WorkoutTimerProDataFieldView extends WatchUi.DataField {
                         if (mWorkoutStepTimer < 0) {
                             mWorkoutStepTimer = 0;
                         }
-                        var workoutAverageSpeed = info.averageSpeed;
-                        if (workoutAverageSpeed != null) {
-                            mDistanceToComplete = mWorkoutStepTimer * workoutAverageSpeed;
+                        if (mSmoothedGapSpeed > 0.5) {
+                            mDistanceToComplete = mWorkoutStepTimer * mSmoothedGapSpeed;
+                        } else {
+                            var workoutAverageSpeed = info.averageSpeed;
+                            if (workoutAverageSpeed != null && workoutAverageSpeed > 0.5) {
+                                mDistanceToComplete =
+                                    mWorkoutStepTimer * workoutAverageSpeed;
+                            }
                         }
                         if (hasNextStep && mWorkoutStepTimer < mSettings.workoutAlertThreshold) {
                             mActivityState = mActivityState | WORKOUT_ALERT;
