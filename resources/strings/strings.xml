@@ -10,6 +10,14 @@
     <string id="OpenLapDisplayInSecondsName">Display open lap tag each second defined</string>
     <string id="AllowedOffCourseDistanceName">Allowed off course distance (m) for navigation mode</string>
     <string id="MinDistanceToActivateName">Minimum distance (m) to run before extra fields are activated</string>
+    <string id="GapTerrainProfileName">GAP terrain profile</string>
+    <string id="GapProfileOff">Off (Flat / Track)</string>
+    <string id="GapProfileRoad">Road / Park (Standard)</string>
+    <string id="GapProfileHills">Hills / Gravel</string>
+    <string id="GapProfileTrail">Steep / Technical Trail</string>
+    <string id="GapProfileCustom">Custom (Advanced settings)</string>
+    <string id="GapCustomUphillName">Custom GAP uphill factor (35 = 3.5x)</string>
+    <string id="GapCustomDownhillName">Custom GAP downhill factor (18 = 1.8x)</string>
     <string id="ExpandExtraFieldsName">Expand extra fields</string>
     <string id="DemoModeName">Demo Mode</string>
     <string id="AdvancedSettingsName">Advanced settings</string>

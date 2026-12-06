@@ -8,6 +8,15 @@
     <setting propertyKey="@Properties.DemoMode" title="@Strings.DemoModeName">
         <settingConfig type="boolean"/>
     </setting>
+    <setting propertyKey="@Properties.GapTerrainProfile" title="@Strings.GapTerrainProfileName">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.GapProfileOff</listEntry>
+            <listEntry value="1">@Strings.GapProfileRoad</listEntry>
+            <listEntry value="2">@Strings.GapProfileHills</listEntry>
+            <listEntry value="3">@Strings.GapProfileTrail</listEntry>
+            <listEntry value="4">@Strings.GapProfileCustom</listEntry>
+        </settingConfig>
+    </setting>
     <group id="advancedSettings" title="@Strings.AdvancedSettingsName" description="@Strings.AdvancedSettingsDesc">
         <setting propertyKey="@Properties.OpenLapTag" title="@Strings.OpenLapTagName">
             <settingConfig type="alphaNumeric" required="true" maxLength="10"/>
@@ -35,6 +44,12 @@
         </setting>
         <setting propertyKey="@Properties.MinDistanceToActivate" title="@Strings.MinDistanceToActivateName">
             <settingConfig type="numeric" min="100" />
+        </setting>
+        <setting propertyKey="@Properties.GapCustomUphill" title="@Strings.GapCustomUphillName">
+            <settingConfig type="numeric" min="0" max="100" />
+        </setting>
+        <setting propertyKey="@Properties.GapCustomDownhill" title="@Strings.GapCustomDownhillName">
+            <settingConfig type="numeric" min="0" max="50" />
         </setting>
     </group>
 </settings>

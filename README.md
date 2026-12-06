@@ -12,9 +12,10 @@
   * Tracks elapsed step time for open/lap-button steps (`WORKOUT_STEP_DURATION_OPEN`).
   * Supports interval steps (`WorkoutIntervalStep`) by automatically reading the active step.
 * **Two-Stage Step Transition Alerts:** Triggers configurable **Ready** (`WORKOUT_ALERT`) and **Red Alert** (`WORKOUT_ALERT_RED`) states as a timed step nears completion, switching the countdown to a clean seconds-only format during final seconds.
-* **Intelligent Course Navigation Tracking:**
+* **Intelligent Course Navigation & GAP-Adjusted ETE:**
   * Activates navigation metrics once you pass a configurable minimum distance (`MinDistanceToActivate`) and remain within your allowed off-course threshold (`AllowedOffCourseDistance`).
-  * Calculates **Estimated Time to Destination (ETE)** dynamically using remaining distance and average speed, and automatically marks the course complete when within **50 meters** of the destination.
+  * Calculates **Estimated Time to Destination (ETE)** using **Grade-Adjusted Pace (GAP)** (derived from a 15-point rolling elevation buffer) combined with **progress-weighted speed blending**—relying on cumulative flat-equivalent speed early in the course for stability and smoothly shifting weight toward current smoothed GAP speed near the finish.
+  * Tracks course progress directly from remaining route distance so off-course detours do not skew completion percentage, and automatically detects course completion both within **50 meters** of the destination and when passing the finish point slightly off-line.
 * **Adaptive Layout & Obscurity Handling:** Automatically scales primary and secondary fonts to fit any data field grid size and adjusts X/Y alignment based on screen curvature (`OBSCURE_TOP`, `OBSCURE_BOTTOM`, `OBSCURE_LEFT`, `OBSCURE_RIGHT`).
 * **Zero Permissions Required:** Operates completely offline using built-in `Activity.Info` telemetry with zero external app permissions.
 
@@ -55,8 +56,9 @@ All settings can be customized via **Garmin Connect** or **Garmin Express**:
 | Property | Type | Constraints | Description |
 | :--- | :--- | :--- | :--- |
 | `DefaultTag` | Text (`alphaNumeric`) | Required, max 10 chars | Default label tag displayed during standard activity states. |
-| `ExpandExtraFields` | Toggle (`boolean`) | — | Enables expanded secondary fields when the data field is placed in a non-top/bottom-obscured layout slot. |
+| `ExpandExtraFields` | Toggle (`boolean`) | Default `false` | Enables expanded secondary fields when the data field is placed in a non-top/bottom-obscured layout slot. |
 | `DemoMode` | Toggle (`boolean`) | Default `false` | Cycles through timer, distance, navigation, workout, alert, and open-lap examples for visual testing. |
+| `GapTerrainProfile` | List (`number`) | Default `1` (`Road / Park`) | Selects the terrain preset used for Grade-Adjusted Pace (`ETE`) calculations: `0` Off (Flat / Track), `1` Road / Park (`3.5x` up / `1.8x` down), `2` Hills / Gravel (`4.0x` / `1.5x`), `3` Steep / Technical Trail (`4.6x` / `0.8x`), or `4` Custom. |
 
 ### Advanced Settings
 
@@ -71,6 +73,8 @@ All settings can be customized via **Garmin Connect** or **Garmin Express**:
 | `OpenLapDisplayInSeconds` | Number (`numeric`) | Min `1` | Controls seconds display behavior during open laps. |
 | `AllowedOffCourseDistance` | Number (`numeric`) | Min `100` | Maximum off-course distance (in meters) before navigation metrics are suppressed. |
 | `MinDistanceToActivate` | Number (`numeric`) | Min `100` | Minimum elapsed activity distance (in meters) required to activate distance/navigation states. |
+| `GapCustomUphill` | Number (`numeric`) | `0` – `100` (default `35`) | Custom uphill effort multiplier in tenths (`35` = `3.5x`) used when `GapTerrainProfile` is set to `Custom`. |
+| `GapCustomDownhill` | Number (`numeric`) | `0` – `50` (default `18`) | Custom downhill effort multiplier in tenths (`18` = `1.8x`) used when `GapTerrainProfile` is set to `Custom`. |
 
 ---
 

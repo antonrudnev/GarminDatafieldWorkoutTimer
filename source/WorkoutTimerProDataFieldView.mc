@@ -16,10 +16,36 @@ class WorkoutTimerProDataFieldView extends WatchUi.DataField {
     hidden var mDistanceToDestination as Float = 0.0;
     hidden var mTimeToDestination as Number = 0;
     hidden var mCourseComplete as Boolean = false;
+    hidden var mInitialCourseDistance as Float = 0.0;
+    hidden var mMinDistanceToDestination as Float = -1.0;
+    hidden var mSmoothedGapSpeed as Float = 0.0;
+    hidden var mTotalGapDistance as Float = 0.0;
+    hidden var mTotalActiveTimeSec as Number = 0;
+    hidden var mLastTimerSec as Number = 0;
+    hidden var mAltBufferDist as Array<Float> = new Array<Float>[15];
+    hidden var mAltBufferElev as Array<Float> = new Array<Float>[15];
+    hidden var mAltBufferIndex as Number = 0;
+    hidden var mAltBufferCount as Number = 0;
 
     function initialize(settings as WorkoutTimerProDataFieldSettings) {
         DataField.initialize();
         mSettings = settings;
+        resetState();
+    }
+
+    function resetState() as Void {
+        mInitialCourseDistance = 0.0;
+        mMinDistanceToDestination = -1.0;
+        mSmoothedGapSpeed = 0.0;
+        mTotalGapDistance = 0.0;
+        mTotalActiveTimeSec = 0;
+        mLastTimerSec = 0;
+        mAltBufferDist = new Array<Float>[15];
+        mAltBufferElev = new Array<Float>[15];
+        mAltBufferIndex = 0;
+        mAltBufferCount = 0;
+        mWorkoutPrevStepCompleteTime = 0;
+        mCourseComplete = false;
     }
 
     // Set your layout here. Anytime the size of obscurity of
@@ -57,6 +83,10 @@ class WorkoutTimerProDataFieldView extends WatchUi.DataField {
     // Note that compute() and onUpdate() are asynchronous, and there is no
     // guarantee that compute() will be called before onUpdate().
     function compute(info as Activity.Info) as Void {
+        var timerTime = info.timerTime;
+        if (timerTime != null && (timerTime / 1000).toNumber() < mLastTimerSec) {
+            resetState();
+        }
         if (mSettings.demoMode) {
             var clockSeconds = System.getClockTime().sec;
             var phase = (clockSeconds % 30) / 5;
@@ -109,11 +139,79 @@ class WorkoutTimerProDataFieldView extends WatchUi.DataField {
         mTimeToDestination = 0;
         mWorkoutStepTimer = 0;
         mActivityState = DEFAULT;
-        var timerTime = info.timerTime;
         var elapsedDistance = info.elapsedDistance;
         if (timerTime != null && elapsedDistance != null) {
             mActivityTimer = (timerTime / 1000).toNumber();
             mActivityDistance = elapsedDistance;
+            var deltaSec = mActivityTimer - mLastTimerSec;
+            if (deltaSec > 0) {
+                mLastTimerSec = mActivityTimer;
+            }
+            var currentAltitude = info.altitude;
+            if (currentAltitude != null) {
+                var shouldRecordAltitude = mAltBufferCount == 0;
+                if (!shouldRecordAltitude) {
+                    var lastAltitudeIndex = (mAltBufferIndex + 14) % 15;
+                    var lastRecordedDistance = mAltBufferDist[lastAltitudeIndex];
+                    shouldRecordAltitude = lastRecordedDistance == null
+                        || elapsedDistance - lastRecordedDistance >= 1.0;
+                }
+                if (shouldRecordAltitude) {
+                    mAltBufferDist[mAltBufferIndex] = elapsedDistance;
+                    mAltBufferElev[mAltBufferIndex] = currentAltitude;
+                    mAltBufferIndex = (mAltBufferIndex + 1) % 15;
+                    if (mAltBufferCount < 15) {
+                        mAltBufferCount += 1;
+                    }
+                }
+            }
+
+            var grade = 0.0;
+            if (mSettings.gapTerrainProfile != 0
+                    && mAltBufferCount > 0
+                    && currentAltitude != null) {
+                var oldestAltitudeIndex =
+                    (mAltBufferCount < 15) ? 0 : mAltBufferIndex;
+                for (var i = 0; i < mAltBufferCount; i += 1) {
+                    var bufferIndex = (oldestAltitudeIndex + i) % 15;
+                    var oldDistance = mAltBufferDist[bufferIndex];
+                    var oldAltitude = mAltBufferElev[bufferIndex];
+                    if (oldDistance != null && oldAltitude != null) {
+                        var distanceFromOldPoint = elapsedDistance - oldDistance;
+                        if (distanceFromOldPoint >= 15.0) {
+                            grade = (currentAltitude - oldAltitude) / distanceFromOldPoint;
+                            if (grade < -0.30) {
+                                grade = -0.30;
+                            } else if (grade > 0.30) {
+                                grade = 0.30;
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+
+            var currentSpeed = info.currentSpeed;
+            if (currentSpeed != null && currentSpeed > 0.5) {
+                var gapSpeed = currentSpeed;
+                if (mSettings.gapTerrainProfile != 0) {
+                    if (grade >= 0.0) {
+                        gapSpeed =
+                            currentSpeed * (1.0 + mSettings.gapUphillFactor * grade);
+                    } else {
+                        gapSpeed =
+                            currentSpeed * (1.0 + mSettings.gapDownhillFactor * grade);
+                    }
+                }
+                mSmoothedGapSpeed = (mSmoothedGapSpeed <= 0.0)
+                    ? gapSpeed
+                    : (0.25 * gapSpeed + 0.75 * mSmoothedGapSpeed);
+                if (deltaSec > 0 && deltaSec <= 5) {
+                    mTotalGapDistance += gapSpeed * deltaSec;
+                    mTotalActiveTimeSec += deltaSec;
+                }
+            }
+
             if (mActivityDistance >= mSettings.minDistanceToActivate) {
                 mActivityState = DISTANCE;
                 mDistanceToDestination = 0.0;
@@ -124,15 +222,45 @@ class WorkoutTimerProDataFieldView extends WatchUi.DataField {
                     var navigationAverageSpeed = info.averageSpeed;
                     if (destinationDistance != null
                             && offCourseDistance != null
-                            && navigationAverageSpeed != null
-                            && navigationAverageSpeed > 0
                             && destinationDistance > 0
                             && offCourseDistance < mSettings.allowedOffCourseDistance
                             && !mCourseComplete) {
                         mActivityState = mActivityState | NAVIGATION;
+                        if (mInitialCourseDistance <= 0.0
+                                || destinationDistance > mInitialCourseDistance + 100.0) {
+                            mInitialCourseDistance = destinationDistance;
+                            mMinDistanceToDestination = -1.0;
+                        }
+                        if (mMinDistanceToDestination < 0.0
+                                || destinationDistance < mMinDistanceToDestination) {
+                            mMinDistanceToDestination = destinationDistance;
+                        }
+                        var p = (mInitialCourseDistance > 0.0)
+                            ? (1.0 - (destinationDistance / mInitialCourseDistance))
+                            : 0.0;
+                        if (p < 0.0) {
+                            p = 0.0;
+                        } else if (p > 1.0) {
+                            p = 1.0;
+                        }
+                        var avgGapSpeed = (mTotalActiveTimeSec > 0)
+                            ? (mTotalGapDistance / mTotalActiveTimeSec.toFloat())
+                            : mSmoothedGapSpeed;
+                        var effectiveSpeed =
+                            p * mSmoothedGapSpeed + (1.0 - p) * avgGapSpeed;
                         mDistanceToDestination = destinationDistance;
-                        mTimeToDestination = (mDistanceToDestination / navigationAverageSpeed).toNumber();
-                        if (destinationDistance < 50) {
+                        if (effectiveSpeed > 0.5) {
+                            mTimeToDestination =
+                                (mDistanceToDestination / effectiveSpeed).toNumber();
+                        } else if (navigationAverageSpeed != null
+                                && navigationAverageSpeed > 0.5) {
+                            mTimeToDestination =
+                                (mDistanceToDestination / navigationAverageSpeed).toNumber();
+                        }
+                        if (destinationDistance < 50.0
+                                || (mMinDistanceToDestination >= 0.0
+                                    && mMinDistanceToDestination < 80.0
+                                    && destinationDistance > mMinDistanceToDestination + 15.0)) {
                             mCourseComplete = true;
                         }
                     }
@@ -229,6 +357,10 @@ class WorkoutTimerProDataFieldView extends WatchUi.DataField {
             }
         }
         View.onUpdate(dc);
+    }
+
+    function onTimerReset() as Void {
+        resetState();
     }
 
     function onWorkoutStepComplete() as Void {

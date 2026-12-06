@@ -16,6 +16,9 @@ class WorkoutTimerProDataFieldSettings {
     var minDistanceToActivate as Number = 200;
     var expandExtraFields as Boolean = false;
     var demoMode as Boolean = false;
+    var gapTerrainProfile as Number = 1;
+    var gapUphillFactor as Float = 3.5;
+    var gapDownhillFactor as Float = 1.8;
 
     function initialize() {
         reload();
@@ -35,6 +38,40 @@ class WorkoutTimerProDataFieldSettings {
         minDistanceToActivate = readNumber("MinDistanceToActivate", 200);
         expandExtraFields = readBoolean("ExpandExtraFields", false);
         demoMode = readBoolean("DemoMode", false);
+        gapTerrainProfile = readNumber("GapTerrainProfile", 1);
+        var customUphill = readNumber("GapCustomUphill", 35);
+        var customDownhill = readNumber("GapCustomDownhill", 18);
+
+        if (gapTerrainProfile < 0 || gapTerrainProfile > 4) {
+            gapTerrainProfile = 1;
+        }
+        if (customUphill < 0) {
+            customUphill = 0;
+        } else if (customUphill > 100) {
+            customUphill = 100;
+        }
+        if (customDownhill < 0) {
+            customDownhill = 0;
+        } else if (customDownhill > 50) {
+            customDownhill = 50;
+        }
+
+        if (gapTerrainProfile == 0) {
+            gapUphillFactor = 0.0;
+            gapDownhillFactor = 0.0;
+        } else if (gapTerrainProfile == 1) {
+            gapUphillFactor = 3.5;
+            gapDownhillFactor = 1.8;
+        } else if (gapTerrainProfile == 2) {
+            gapUphillFactor = 4.0;
+            gapDownhillFactor = 1.5;
+        } else if (gapTerrainProfile == 3) {
+            gapUphillFactor = 4.6;
+            gapDownhillFactor = 0.8;
+        } else {
+            gapUphillFactor = customUphill / 10.0;
+            gapDownhillFactor = customDownhill / 10.0;
+        }
 
         if (workoutAlertThreshold < 0) {
             workoutAlertThreshold = 40;
